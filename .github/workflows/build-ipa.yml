@@ -1,0 +1,43 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build SaperePotere unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build unsigned IPA
+        shell: zsh {0}
+        run: zsh scripts/build-ipa-unsigned.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaperePotere-unsigned-ipa
+          path: dist/SaperePotere-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish IPA release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/SaperePotere-unsigned.ipa \
+            --title "SaperePotere unsigned IPA $tag" \
+            --notes "Unsigned IPA for SideStore. Sign it on-device with a free Apple ID; refresh every 7 days." \
+            --target "$GITHUB_SHA"
